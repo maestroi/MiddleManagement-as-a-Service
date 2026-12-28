@@ -1,0 +1,14 @@
+services:
+  manager:
+    build: .
+    env_file: .env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - manager-data:/data
+    restart: unless-stopped
+    stop_grace_period: 15s
+volumes:
+  manager-data:

@@ -1,0 +1,62 @@
+en	incident	The RPC gateway is dropping half the traffic. Can you jump on the call?	Can you take the initial pass? I'll keep an eye on the thread.
+en	incident	We rolled back but the validators are still missing attestations.	Can you get the on-call person to take a look? Let me know if there's anything I need to flag.
+en	incident	We need you on the customer bridge now.	I've got a CARM alignment in five. Can you cover the first part and send me the headline?
+en	incident	Who owns communications while we restore the database?	Can you draft a short update for me to forward? Two lines is fine.
+en	incident	The pager has been going off since 3 a.m.	That sounds rough. Can you put together a handover before you log off?
+en	incident	Are you joining the postmortem?	Send me the key points if I can't make it. I want to make sure we're aligned on the follow-up.
+en	achievement	We got the cluster migration done without downtime.	Nice. That's exactly what I was hoping we'd demonstrate with this approach.
+en	achievement	I fixed the dashboard queries and cut the load in half.	Great result. I'll use that in my update to leadership.
+en	achievement	Sam finished the Terraform migration and wrote a runbook.	Good stuff. Can you send me the before and after numbers for the leadership note?
+en	achievement	We built a validator failover drill and ran it successfully.	Excellent. This is a good example of the resilience work I've been sponsoring.
+en	achievement	I've automated certificate rotation.	Nice one 👍
+en	achievement	The new build pipeline is down from twenty minutes to four.	That's a solid improvement. Where are we on getting the other teams onto it?
+en	achievement	I spent Saturday getting the backup restore to work.	Thanks for sticking with it. Can you give me a headline for Monday?
+en	promise	You said you'd review my access request by yesterday.	It's on my list. Can you send me the link one more time?
+en	promise	Have you sent the headcount request yet?	I've had a couple of conversations on it. There are still some dependencies.
+en	promise	You promised us an updated on-call policy in April.	It's still with me. I want to make sure we have the right input before circulating it.
+en	promise	The runbook link is in the thread above.	Could you put it in the team doc as well? Easier for everyone to find.
+en	promise	You already asked for this capacity spreadsheet last week.	Right, thanks. Is that the latest version?
+en	decision	Can we switch the bare-metal order to the other supplier?	Can you give me the tradeoffs and the option you'd recommend? Then we can move quickly.
+en	decision	We're out of test capacity. Do we buy time or delay the release?	Let's put both options down with dates. I don't want us deciding in a vacuum.
+en	decision	Everyone agreed we should roll back. Is that approved?	Yes, if that's the team's recommendation, go ahead.
+en	decision	We need to pick a database by Friday.	Can you set up half an hour with the relevant people? We should make sure we're all looking at the same criteria.
+en	decision	Can you sign off this vendor renewal?	Does finance have a view? I'd prefer to have that before we lock anything in.
+en	people	I'm on call again and I haven't had a weekend off this month.	That's a lot. Can you propose a swap with someone and let me know what you land on?
+en	people	Can we discuss a title change?	Absolutely. Let's get it on the agenda for the next review cycle.
+en	people	I'd like to take two weeks off after the upgrade.	That should be fine. Can you check who's covering the queue first?
+en	people	Are the new starters getting assigned mentors?	Could you ask around and see who has capacity? Whatever works best for the team.
+en	technical	Should we use a headless Service for stateful discovery?	I think the discovery piece is the important part. What would you recommend?
+en	technical	Can you explain why the validator slashing protection database needs migrating?	I follow the protection part. Can you give me the version I'd use with leadership?
+en	technical	How should we split our Prometheus scrape configurations?	Can you put the options in the runbook? Happy to glance over it once you have a recommendation.
+en	technical	The network policy only allows DNS over UDP.	So that's mainly a DNS thing, right? Can you check what we do in the other cluster?
+en	technical	What do you think about switching from Helm to Kustomize?	I'd want to understand the support implications. You're closer to this than I am.
+en	technical	The node is healthy but the readiness probe is failing.	Can you double-check the difference between the two and let me know which one matters here?
+en	availability	Can you join the platform sync in ten minutes?	I've got a clash. Could you give the update for us and let me know if anything comes up?
+en	availability	What have you been busy with today?	Mostly a few things that needed lining up with the other teams. I should have more to share soon.
+en	availability	Are you free to review this now?	I'm bouncing between calls. If there's one bit you need me to look at, send that across.
+en	carm	Is the CARM milestone actually happening this quarter?	We're still working towards it. A couple of dependencies need to land before I can put a date on it.
+en	carm	Why can't we see the CARM plan?	It's still being aligned with the wider work. I'll share something when it's ready for a broader audience.
+en	carm	What did CARM deliver last month?	We moved a few things forward. The next checkpoint should give us a better view of what that means.
+en	general	Here's the link to the weekly checks.	Thanks. Can you flag anything that needs my attention?
+en	general	The ticket is assigned to you at the moment.	Can you take it for now? I may have picked it up by accident.
+en	general	Do we need the planning meeting and the planning pre-meeting?	Let's keep both for this week. Can you make the first one fifteen minutes?
+en	general	I can't make the meeting because I'm doing the release.	No problem. Can you send a couple of bullets ahead of time?
+nl	incident	Productie ligt plat, kun je inbellen?	Kun jij alvast het voortouw nemen? Zet de belangrijkste punten even in de chat.
+nl	incident	De validators missen attestaties sinds de upgrade.	Kun je de dienstdoende collega erbij halen? Ik lees mee zodra ik uit mijn overleg ben.
+nl	incident	Wie geeft support nu een update?	Kun jij twee regels opstellen? Dan kan ik die doorzetten.
+nl	achievement	De migratie is gelukt zonder downtime.	Mooi. Dit is precies de kant die we op wilden met die aanpak.
+nl	achievement	Ik heb de certificaatrotatie geautomatiseerd.	Goed werk. Heb je één cijfer dat ik mee kan nemen in mijn update?
+nl	achievement	Noor heeft de backup helemaal werkend gekregen.	Top. Dit laat goed zien dat onze focus op herstel begint te werken.
+nl	promise	Je had vorige maand een nieuw draaiboek beloofd.	De opzet staat. Er zijn nog een paar punten waar ik afstemming op nodig heb.
+nl	promise	De documentatie staat al in de wiki.	Ah, goed. Kun je de link ook even op het teambord zetten?
+nl	decision	Kunnen we vanavond door met de uitrol?	Als dit jullie advies is, prima. Laat het even weten als er iets verandert.
+nl	decision	We hebben vandaag een besluit nodig over de planning.	Kun je de opties naast elkaar zetten, inclusief jouw voorkeur?
+nl	people	Ik heb nu al drie weekenden achter elkaar piket.	Dat is wel veel. Kun jij met het team een andere verdeling voorstellen?
+nl	people	Ik wil graag praten over mijn salaris.	Begrijp ik. Laten we dat meenemen in de volgende beoordelingsronde.
+nl	technical	Hoe werkt de routering tussen die Kubernetes-clusters?	Volgens mij zit jij hier dichter op dan ik. Hoe zou jij het uitleggen?
+nl	technical	Waarom zit er zoveel vertraging in Prometheus?	Kun je even uitzoeken welke dashboardcijfers erdoor geraakt worden?
+nl	availability	Ben je beschikbaar voor de stand-up?	Ik zit in iets anders. Kun jij hem doen en eventuele blokkades doorgeven?
+nl	carm	Kun je iets concreets zeggen over CARM?	We komen dichter bij een belangrijk ijkpunt. Ik stem nog af wat we daarover kunnen delen.
+nl	carm	Is CARM dan eindelijk af?	De volgende mijlpaal komt in beeld. Ik loop nog een paar afhankelijkheden langs.
+nl	general	Wanneer gaan we die twee overleggen samenvoegen?	Goed punt. Kun jij iets inplannen om te kijken wat we kunnen combineren?
+nl	general	Ik heb de notulen rondgestuurd.	Dank. Kun je de actiepunten ook even in de chat zetten?

@@ -1,0 +1,38 @@
+services:
+  manager:
+    image: ${MM_SWARM_IMAGE:?Set MM_SWARM_IMAGE}
+    environment:
+      MM_TELEGRAM_TOKEN_FILE: /run/secrets/telegram_token
+      MM_INFERENCE_ENDPOINT: ${MM_INFERENCE_ENDPOINT:?Set MM_INFERENCE_ENDPOINT}
+      MM_INFERENCE_MODEL: ${MM_INFERENCE_MODEL:-qwen3.5-9b}
+      MM_TELEGRAM_AMBIENT_PERCENT: ${MM_TELEGRAM_AMBIENT_PERCENT:-0}
+      MM_TELEGRAM_RATE_SECONDS: ${MM_TELEGRAM_RATE_SECONDS:-2}
+      MM_TELEGRAM_ADMIN_IDS: ${MM_TELEGRAM_ADMIN_IDS:-[]}
+      MM_TELEGRAM_USER_IDS: ${MM_TELEGRAM_USER_IDS:-[]}
+      MM_TELEGRAM_CHAT_IDS: ${MM_TELEGRAM_CHAT_IDS:-[]}
+      MM_SCHEDULER_ENABLED: ${MM_SCHEDULER_ENABLED:-false}
+    secrets:
+      - source: telegram_token
+        target: telegram_token
+        mode: 0444
+    volumes:
+      - data:/data
+    stop_grace_period: 15s
+    deploy:
+      replicas: ${MM_SWARM_REPLICAS:-1}
+      placement:
+        constraints:
+          - node.hostname == ${MM_SWARM_NODE:?Set MM_SWARM_NODE}
+      update_config:
+        order: stop-first
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+secrets:
+  telegram_token:
+    external: true
+    name: middlemanagement_telegram_token
+volumes:
+  data:
+    external: true
+    name: middlemanagement_data

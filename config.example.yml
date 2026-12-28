@@ -1,0 +1,56 @@
+database: data/manager.db
+health: 127.0.0.1:8080
+inference:
+  endpoint: http://localhost:8081/v1
+  model: qwen3.5-9b
+  api_key: ""
+  thinking: template
+  temperature: 0.75
+  max_tokens: 300
+  timeout_seconds: 35
+  retries: 1
+  concurrency: 1
+budget:
+  context: 8192
+  system: 1450
+  behavior: 1120
+  examples: 1000
+  memories: 1000
+  recent: 2400
+  current: 650
+  reserve: 512
+telegram:
+  token: ""
+  admin_ids: []
+  chat_ids: []
+  user_ids: []
+  ambient_percent: 0
+  wait_notice_percent: 25
+  rate_seconds: 2
+response:
+  min_ms: 300
+  max_ms: 2500
+  coalesce_ms: 600
+scheduler:
+  enabled: false
+  timezone: Europe/Amsterdam
+  quiet_start: 18
+  quiet_end: 9
+  daily_limit: 1
+  cooldown_minutes: 180
+carm:
+  frequency: 18
+personality:
+  laziness: 95
+  technical_competence: 15
+  delegation: 98
+  accountability: 5
+  credit_stealing: 90
+  corporate_buzzwords: 65
+  fake_busyness: 95
+  decision_avoidance: 90
+  confidence: 85
+  micromanagement: 55
+  empathy: 35
+  self_awareness: 5
+  meeting_addiction: 75

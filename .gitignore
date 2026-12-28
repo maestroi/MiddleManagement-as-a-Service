@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+config.yml
+data/
+bin/
+*.db
+*.db-wal
+*.db-shm
