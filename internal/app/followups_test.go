@@ -31,7 +31,7 @@ func TestLimitFollowUps(t *testing.T) {
 
 func TestShortGroupMessagesDoNotCreateWork(t *testing.T) {
 	ctx := context.Background()
-	db, err := storage.Open(ctx, ":memory:")
+	db, err := storage.Open(ctx, ":memory:", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestShortGroupMessagesDoNotCreateWork(t *testing.T) {
 
 func TestFollowUpDoesNotLoopThroughEmailExcuse(t *testing.T) {
 	ctx := context.Background()
-	db, err := storage.Open(ctx, ":memory:")
+	db, err := storage.Open(ctx, ":memory:", 0)
 	if err != nil {
 		t.Fatal(err)
 	}

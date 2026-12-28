@@ -13,7 +13,7 @@ var (
 
 func allowsFollowUp(command, situation string, validatorThread bool) bool {
 	if command != "" {
-		return command == "meeting" || command == "scheduled"
+		return command == "meeting" || command == "scheduled" || command == "1on1" || command == "retro"
 	}
 	switch situation {
 	case "work", "incident", "technical", "decision", "promise", "availability":

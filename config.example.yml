@@ -1,5 +1,7 @@
 database: data/manager.db
 health: 127.0.0.1:8080
+storage:
+  max_memories: 1000
 inference:
   endpoint: http://localhost:8081/v1
   model: qwen3.5-9b

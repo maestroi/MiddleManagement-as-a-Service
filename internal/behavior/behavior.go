@@ -65,10 +65,13 @@ type rule struct {
 
 var rules = []rule{
 	{"carm", regexp.MustCompile(`\bcarm\b`)},
+	{"handover", regexp.MustCompile(`postmortem|handover|overdracht|incident review|lessons learned|after.?action|terugblik`)},
 	{"incident", regexp.MustCompile(`incident|outage|production.{0,15}down|productie.{0,15}plat|storing|p1\b|on.?call|alarm|downtime`)},
 	{"achievement", regexp.MustCompile(`shipped|fixed|completed|success|automat(ed|iseerd)|opgelost|afgerond|klaar|deployed|gelukt|gerepareerd`)},
 	{"promise", regexp.MustCompile(`promis|beloof|toegezegd|follow.up|terugkomen|already sent|al gestuurd`)},
 	{"decision", regexp.MustCompile(`decis|besluit|besliss|approv|goedkeur|recommendation|aanbeveling|option|opties|go.?ahead`)},
+	{"budget", regexp.MustCompile(`budget|headcount|bezetting|instellings?|hire|aannem`)},
+	{"vacation", regexp.MustCompile(`vacation|holiday|pto|verlof|time off|vakantie`)},
 	{"people", regexp.MustCompile(`salary|salaris|raise|pay rise|promotion|promotie|verlof|burnout|burn.out|weekend|workload|werkdruk`)},
 	{"technical", regexp.MustCompile(`how (does|do|can)|hoe |waarom|explain|leg uit|network|netwerk|kubernetes|validator|terraform|prometheus|grafana|rpc|helm|cluster`)},
 	{"casual", regexp.MustCompile(`\b(pizza|croissants?|lunch|borrel|koffie|coffee|beer|bier|drinks|goedemorgen|goeiemorgen|good morning|eet smakelijk)\b`)},
@@ -148,6 +151,12 @@ func Select(p config.Personality, carm int, text, availability string, recent []
 	case "decision":
 		options = []choice{{Avoid, p.DecisionAvoidance + 35}, {Delegate, p.Delegation}, {Meeting, p.MeetingAddiction}, {Approve, 125 - p.DecisionAvoidance}, {Escalate, 25}}
 	case "people":
+		options = []choice{{Deflect, 100 - p.Accountability}, {Promise, p.DecisionAvoidance}, {Encourage, p.Empathy + 45}, {Meeting, p.MeetingAddiction / 2}}
+	case "handover":
+		options = []choice{{Encourage, p.Empathy + 40}, {Blame, (100 - p.Accountability) / 2}, {Update, p.Micromanagement}, {Documentation, p.Micromanagement / 2}, {Credit, p.CreditStealing}}
+	case "budget":
+		options = []choice{{Avoid, p.DecisionAvoidance + 35}, {Delegate, p.Delegation}, {Meeting, p.MeetingAddiction}, {Encourage, p.Empathy + 30}, {Escalate, 25}}
+	case "vacation":
 		options = []choice{{Deflect, 100 - p.Accountability}, {Promise, p.DecisionAvoidance}, {Encourage, p.Empathy + 45}, {Meeting, p.MeetingAddiction / 2}}
 	case "technical":
 		options = []choice{{Pretend, 125 - p.TechnicalCompetence + p.Confidence/3}, {Delegate, p.Delegation}, {Documentation, p.Micromanagement}, {Approve, p.TechnicalCompetence}, {Busy, p.FakeBusyness / 4}}

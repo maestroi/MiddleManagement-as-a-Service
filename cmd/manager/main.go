@@ -48,7 +48,7 @@ func run(ctx context.Context, path string, cli, mock bool, log *slog.Logger) err
 	if !cli && cfg.Telegram.Token == "" {
 		return errors.New("set MM_TELEGRAM_TOKEN or use --interactive")
 	}
-	db, err := storage.Open(ctx, cfg.Database)
+	db, err := storage.Open(ctx, cfg.Database, cfg.Storage.MaxMemories)
 	if err != nil {
 		return err
 	}

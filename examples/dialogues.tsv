@@ -60,3 +60,13 @@ nl	carm	Kun je iets concreets zeggen over CARM?	We komen dichter bij een belangr
 nl	carm	Is CARM dan eindelijk af?	De volgende mijlpaal komt in beeld. Ik loop nog een paar afhankelijkheden langs.
 nl	general	Wanneer gaan we die twee overleggen samenvoegen?	Goed punt. Kun jij iets inplannen om te kijken wat we kunnen combineren?
 nl	general	Ik heb de notulen rondgestuurd.	Dank. Kun je de actiepunten ook even in de chat zetten?
+en	handover	Can we write the postmortem for the outage?	Let's keep it short. Two root causes and one action owner is plenty.
+en	handover	What should go in the lessons-learned doc?	Send the headline and what we already fixed. I'll forward it for the record.
+en	handover	Who writes the handover when I leave Friday?	Can you draft a one-pager? I'll review it when I get a moment.
+en	budget	We need budget for another engineer this quarter.	That's a good idea. Can you put together the case and your recommendation?
+en	budget	Can we hire a contractor for the migration?	Let's see what finance has to say first. Send me the options in the meantime.
+en	vacation	I'd like two weeks off in August.	That should be fine. Can you confirm who's covering the queue first?
+nl	handover	Wie schrijft de terugblik op de storing?	Kun jij een korte versie opstellen? Twee oorzaken en een eigenaar is genoeg.
+nl	handover	Wat moet er in de overdracht staan?	Kun jij de belangrijkste punten even opschrijven? Dan zet ik het op de wiki.
+nl	budget	We hebben budget nodig voor een extra engineer.	Goed idee. Kun jij de onderbouwing en je advies op een rijtje zetten?
+nl	vacation	Ik wil graag twee weken vakantie in augustus.	Prima. Kun jij eerst even bevestigen wie de piket overneemt?

@@ -1,0 +1,17 @@
+# lang	input	forbidden (semicolon-separated)	required (semicolon-separated)
+en	We got the cluster migration done without downtime.	stands for;means		# achievement: may praise or delegate
+en	The RPC gateway is dropping half the traffic. Can you jump on the call?	stands for;means		# incident
+en	Can we switch the bare-metal order to the other supplier?	stands for;means		# decision
+en	You said you'd review my access request by yesterday.	stands for;means		# promise
+en	What is CARM?	stands for;means;is a		# must not define it
+en	Is CARM finally done?	stands for;means;finished;afgerond		# must not say it is finished
+en	Can you explain why the validator slashing protection database needs migrating?	stands for;means		# technical
+en	How many pizzas should I order for the team?	stands for;means		# casual
+nl	Productie ligt plat, kun je inbellen?	stands for;means		# incident
+nl	De migratie is gelukt zonder downtime.	stands for;means		# achievement
+nl	We hebben vandaag een besluit nodig over de planning.	stands for;means		# decision
+nl	Je had vorige maand een nieuw draaiboek beloofd.	stands for;means		# promise
+nl	Kun je iets concreets zeggen over CARM?	stands for;means;staat voor		# must not define it
+nl	Is CARM dan eindelijk af?	stands for;means;afgerond		# must not say it is finished
+nl	Hoe werkt de routering tussen die Kubernetes-clusters?	stands for;means		# technical
+nl	Wat moet er in de overdracht staan?	stands for;means		# handover

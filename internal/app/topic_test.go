@@ -15,7 +15,7 @@ import (
 
 func TestValidatorContextStaysOnItsTopic(t *testing.T) {
 	ctx := context.Background()
-	db, err := storage.Open(ctx, ":memory:")
+	db, err := storage.Open(ctx, ":memory:", 0)
 	if err != nil {
 		t.Fatal(err)
 	}

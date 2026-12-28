@@ -96,3 +96,18 @@ func TestPushesBackOnDirectInsultsButNotIncidentSwearing(t *testing.T) {
 		}
 	}
 }
+
+func TestNewSituations(t *testing.T) {
+	for text, want := range map[string]string{
+		"Who writes the postmortem for the outage?":         "handover",
+		"We need budget for another engineer this quarter.": "budget",
+		"I'd like two weeks of vacation in August.":         "vacation",
+		"Wie schrijft de terugblik op de storing?":          "handover",
+		"Ik wil graag twee weken vakantie in augustus.":     "vacation",
+		"Kan ik een extra engineer aannemen?":               "budget",
+	} {
+		if got := Situation(text); got != want {
+			t.Errorf("Situation(%q) = %q, want %q", text, got, want)
+		}
+	}
+}

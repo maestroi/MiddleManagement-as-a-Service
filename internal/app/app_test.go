@@ -60,7 +60,7 @@ func TestSoftenStakeholderTerms(t *testing.T) {
 
 func TestCommandsAuthorizationAndContextRetry(t *testing.T) {
 	ctx := context.Background()
-	db, err := storage.Open(ctx, ":memory:")
+	db, err := storage.Open(ctx, ":memory:", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,5 +135,66 @@ func TestCommandsAuthorizationAndContextRetry(t *testing.T) {
 	in.User = 1
 	if r = handle(in); !strings.Contains(r.Text, "instellingen gewist") {
 		t.Fatalf("reset did not confirm: %v", r)
+	}
+}
+
+func TestLangCommandLocksLanguage(t *testing.T) {
+	ctx := context.Background()
+	db, err := storage.Open(ctx, ":memory:", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	cfg := config.Defaults()
+	manager, err := New(cfg, db, inference.Mock(func(context.Context, []inference.Message) (string, error) {
+		return "Can you take the lead?", nil
+	}), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := Input{Chat: 5, User: 1, Name: "Noor", Origin: "test", Command: "lang", Text: "en"}
+	r, err := manager.Handle(ctx, in)
+	if err != nil || !strings.Contains(r.Text, "English") {
+		t.Fatalf("lang reply = %+v err=%v", r, err)
+	}
+	if got, err := db.Chat(ctx, 5); err != nil || got.Language != "en" || !got.LanguageLocked {
+		t.Fatalf("chat language = %+v err=%v", got, err)
+	}
+	// A Dutch message must not override the locked language.
+	in.Command, in.Text = "", "Hoi, wat is er aan de hand?"
+	if _, err := manager.Handle(ctx, in); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := db.Chat(ctx, 5); got.Language != "en" {
+		t.Fatalf("locked language changed to %q", got.Language)
+	}
+	if r, err := manager.Handle(ctx, Input{Chat: 5, User: 1, Command: "lang", Text: "fr"}); err != nil || !strings.Contains(r.Text, "/lang en") {
+		t.Fatalf("invalid lang = %+v err=%v", r, err)
+	}
+}
+
+func TestNewCommandsWithoutNotes(t *testing.T) {
+	ctx := context.Background()
+	db, err := storage.Open(ctx, ":memory:", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	manager, err := New(config.Defaults(), db, inference.Mock(func(context.Context, []inference.Message) (string, error) {
+		return "Oké.", nil
+	}), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, cmd := range []string{"1on1", "praise"} {
+		r, err := manager.Handle(ctx, Input{Chat: 6, User: 1, Name: "Noor", Origin: "test", Command: cmd})
+		if err != nil || !strings.Contains(r.Text, "te weinig in mijn notities") {
+			t.Fatalf("%s without notes = %+v err=%v", cmd, r, err)
+		}
+	}
+	// /retro has no notes requirement and reaches the model.
+	r, err := manager.Handle(ctx, Input{Chat: 6, User: 1, Name: "Noor", Origin: "test", Command: "retro"})
+	if err != nil || r.Text != "Oké." {
+		t.Fatalf("retro = %+v err=%v", r, err)
 	}
 }

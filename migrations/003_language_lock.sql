@@ -1,0 +1,1 @@
+ALTER TABLE chats ADD COLUMN language_locked INTEGER NOT NULL DEFAULT 0;

@@ -113,7 +113,7 @@ func TestGroupRoutingAndAuthorization(t *testing.T) {
 func TestFullAmbientModeAnswersConsecutiveGroupMessages(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	db, err := storage.Open(ctx, ":memory:")
+	db, err := storage.Open(ctx, ":memory:", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,6 +189,9 @@ func TestLongPollCoalescesAndPersistsOneReply(t *testing.T) {
     {"update_id":100,"message":{"message_id":1,"from":{"id":50,"first_name":"Sam"},"chat":{"id":50,"type":"private"},"text":"The cluster is down"}},
     {"update_id":101,"message":{"message_id":2,"from":{"id":50,"first_name":"Sam"},"chat":{"id":50,"type":"private"},"text":"The storage alerts started first"}}
    ]}`)
+		case "/sendChatAction":
+			_, _ = io.Copy(io.Discard, r.Body)
+			fmt.Fprint(w, `{"ok":true,"result":true}`)
 		case "/sendMessage":
 			var payload struct{ Text string }
 			if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
@@ -201,7 +204,7 @@ func TestLongPollCoalescesAndPersistsOneReply(t *testing.T) {
 		}
 	}))
 	defer server.Close()
-	db, err := storage.Open(ctx, ":memory:")
+	db, err := storage.Open(ctx, ":memory:", 0)
 	if err != nil {
 		t.Fatal(err)
 	}

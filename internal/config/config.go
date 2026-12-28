@@ -23,6 +23,12 @@ type Config struct {
 	Scheduler   Scheduler
 	Personality Personality
 	CARM        CARM
+	Storage     Storage
+}
+
+type Storage struct {
+	// MaxMemories caps low-importance dialogue rows per chat. 0 disables pruning.
+	MaxMemories int `yaml:"max_memories"`
 }
 
 type Inference struct {
@@ -83,6 +89,7 @@ func Defaults() Config {
 		Scheduler:   Scheduler{Timezone: "Europe/Amsterdam", QuietStart: 18, QuietEnd: 9, DailyLimit: 1, CooldownMinutes: 180},
 		Personality: Personality{95, 15, 98, 5, 90, 65, 95, 90, 85, 55, 35, 5, 75},
 		CARM:        CARM{18},
+		Storage:     Storage{MaxMemories: 1000},
 	}
 }
 
@@ -182,6 +189,9 @@ func (c Config) Validate() error {
 	}
 	if s.QuietStart < 0 || s.QuietStart > 23 || s.QuietEnd < 0 || s.QuietEnd > 23 || s.DailyLimit < 1 || s.DailyLimit > 2 || s.CooldownMinutes < 1 || s.CooldownMinutes > 1440 {
 		return fmt.Errorf("invalid scheduler settings")
+	}
+	if c.Storage.MaxMemories < 0 || c.Storage.MaxMemories > 100000 {
+		return fmt.Errorf("storage.max_memories must be between 0 and 100000")
 	}
 	return nil
 }

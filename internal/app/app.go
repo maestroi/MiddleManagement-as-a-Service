@@ -67,7 +67,7 @@ func New(cfg config.Config, db *storage.Store, provider inference.Provider, log 
 	return &Manager{cfg, db, provider, all, loc, log, sync.Mutex{}, make(map[[2]int64]confirmation)}, nil
 }
 
-var public = []string{"start", "help", "status", "carm", "standup", "report", "kpi", "excuse", "meeting", "promises", "review", "memory", "forgetme"}
+var public = []string{"start", "help", "status", "carm", "standup", "report", "kpi", "excuse", "meeting", "promises", "review", "memory", "forgetme", "lang", "1on1", "retro", "praise"}
 var admin = []string{"pause", "resume", "reset", "config", "schedule", "debug"}
 
 func isCommand(cmd string, commands []string) bool {
@@ -92,25 +92,34 @@ func ParseCommand(text string) (name, target, args string) {
 	return name, target, strings.TrimSpace(text[end:])
 }
 
-var dutch = regexp.MustCompile(`\b(ik|je|jij|wij|jullie|kun|heb|hebben|heeft|het|een|geen|deze|dit|graag|hoe|wat|waarom|wanneer|moet|moeten|wordt|even|kan|klaar|overleg|goedemorgen|hoi|dank|bedankt|salaris|beschikbaar|productie|groetjes|alsjeblieft|beloofd|vertraging|afgerond|gelukt|precies|rot op|kutbot)\b`)
-var english = regexp.MustCompile(`\b(i|you|you're|we|the|are|has|have|this|that|could|can|what|when|please|how|thanks|hello|fuck off|shut up)\b`)
+var dutch = regexp.MustCompile(`\b(ik|je|jij|wij|jullie|kun|heb|hebben|heeft|het|een|geen|deze|dit|graag|hoe|wat|waarom|wanneer|moet|moeten|wordt|even|kan|klaar|overleg|goedemorgen|hoi|dank|bedankt|salaris|beschikbaar|productie|groetjes|alsjeblieft|beloofd|vertraging|afgerond|gelukt|precies|dan|eindelijk|af|maar|ook|nu|wel|al|nog|rot op|kutbot)\b`)
+var english = regexp.MustCompile(`\b(i|you|you're|we|the|are|is|it|with|for|do|does|done|then|now|yet|finally|from|by|my|your|our|their|has|have|this|that|could|can|what|when|please|how|thanks|hello|fuck off|shut up)\b`)
 var stakeholderTerms = regexp.MustCompile(`(?i)\b(stakeholders?|belanghebbenden?)\b`)
 var topicFollowUp = regexp.MustCompile(`(?i)^\s*(?:@[\pL\pN_]+[\s,:]+)?(?:en (?:dan|nu|daarna)|hoezo|wat bedoel je|hoe zit het daarmee|is dat (?:nu |al )?(?:klaar|opgelost)|and (?:then|now|after that)|what do you mean|what about that|is (?:that|it) (?:fixed|done) yet)\s*[?!.]*\s*$`)
 var project = regexp.MustCompile(`(?i)\b(project|own|owns|owner|responsible|assigned|ownership|verantwoordelijk|eigenaar|toegewezen)\b`)
 var carmCompleted = regexp.MustCompile(`(?i)\bcarm\s+(?:is|was|has been|is nu|is eindelijk)\s+(?:done|complete[ds]?|finished|afgerond|klaar|af)\b|\bcarm\s*(?:=|stands for\b|staat voor\b)`)
 
 func Language(text, prior string) string {
-	nl, en := len(dutch.FindAllString(strings.ToLower(text), -1)), len(english.FindAllString(strings.ToLower(text), -1))
-	if nl > en {
-		return "nl"
-	}
-	if en > nl {
-		return "en"
+	if lang, clear := LanguageClear(text); clear {
+		return lang
 	}
 	if prior == "en" {
 		return "en"
 	}
 	return "nl"
+}
+
+// LanguageClear reports a language only when one clearly wins the stopword
+// count; short replies without stopwords are a tie, not a Dutch reply.
+func LanguageClear(text string) (string, bool) {
+	nl, en := len(dutch.FindAllString(strings.ToLower(text), -1)), len(english.FindAllString(strings.ToLower(text), -1))
+	if nl > en {
+		return "nl", true
+	}
+	if en > nl {
+		return "en", true
+	}
+	return "", false
 }
 func Local(lang, en, nl string) string {
 	if lang == "nl" {
@@ -194,10 +203,30 @@ func (m *Manager) Handle(ctx context.Context, in Input) (Reply, error) {
 		if len(promises) == 0 {
 			return msg("Nothing outstanding in my notes.", "Volgens mijn notities staat er niets open.")
 		}
-		for i := range promises {
-			promises[i] = "• " + promptctx.Cut(promises[i], 240)
+		lines := make([]string, 0, len(promises))
+		for _, p := range promises {
+			line := "• " + promptctx.Cut(p.Body, 240)
+			if days := int(time.Since(p.At).Hours() / 24); days >= 1 {
+				line += Local(lang, fmt.Sprintf(" — %d days open", days), fmt.Sprintf(" — %d dagen open", days))
+			}
+			lines = append(lines, line)
 		}
-		return Reply{Text: Local(lang, "Outstanding commitments", "Openstaande toezeggingen") + "\n" + strings.Join(promises, "\n")}, nil
+		return Reply{Text: Local(lang, "Outstanding commitments", "Openstaande toezeggingen") + "\n" + strings.Join(lines, "\n")}, nil
+	case "lang":
+		var chosen string
+		switch strings.ToLower(strings.TrimSpace(in.Text)) {
+		case "en", "english":
+			chosen = "en"
+		case "nl", "dutch", "nederlands":
+			chosen = "nl"
+		default:
+			return msg("Use /lang en or /lang nl.", "Gebruik /lang en of /lang nl.")
+		}
+		chat.Language, chat.LanguageLocked = chosen, true
+		if err = m.db.SetChat(ctx, chat); err != nil {
+			return Reply{}, err
+		}
+		return Reply{Text: Local(chosen, "Language set to English for this chat.", "Taal voor deze chat ingesteld op Nederlands.")}, nil
 	case "pause", "resume":
 		chat.Paused = in.Command == "pause"
 		if err = m.db.SetChat(ctx, chat); err != nil {
@@ -291,6 +320,17 @@ func (m *Manager) generate(ctx context.Context, in Input, lang, direction, kind 
 	case "review":
 		strategy = behavior.Encourage
 		current = "Give the requesting employee a brief performance review based only on their own messages or notes."
+	case "1on1":
+		strategy = behavior.Encourage
+		current = "Hold a brief 1:1 check-in with the requesting employee, based only on their own messages or notes."
+	case "praise":
+		strategy = behavior.Credit
+		kind = "achievement"
+		current = "Praise the requesting employee briefly, implying you set the direction."
+	case "retro":
+		strategy = behavior.Blame
+		kind = "achievement"
+		current = "Run a brief retrospective: credit the work, blame dependencies, and propose one action for someone else."
 	case "meeting":
 		strategy = behavior.Meeting
 		current = "Propose an unnecessary meeting with a very short agenda."
@@ -320,7 +360,7 @@ func (m *Manager) generate(ctx context.Context, in Input, lang, direction, kind 
 	}
 	var mem, history []storage.Memory
 	var err error
-	if in.Command == "review" {
+	if in.Command == "review" || in.Command == "1on1" {
 		mem, err = m.db.Personal(ctx, in.Chat, in.User, 9)
 	} else if strategy == behavior.Backtrack {
 		if in.ReplyText == "" {
@@ -364,7 +404,7 @@ func (m *Manager) generate(ctx context.Context, in Input, lang, direction, kind 
 			return Reply{Text: groupHandoff(lang, situation, true), strategy: strategy, generated: true, input: input}, nil
 		}
 	}
-	if (in.Command == "report" || in.Command == "review") && len(mem) == 0 {
+	if (in.Command == "report" || in.Command == "review" || in.Command == "1on1" || in.Command == "praise") && len(mem) == 0 {
 		return Reply{Text: Local(lang, "I haven't got enough in my notes yet. Send me a couple of highlights.", "Ik heb nog te weinig in mijn notities. Stuur me een paar hoogtepunten.")}, nil
 	}
 	instruction := behavior.Directions[strategy]

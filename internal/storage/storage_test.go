@@ -12,7 +12,7 @@ import (
 func TestPersistenceAndIsolation(t *testing.T) {
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "test.db")
-	db, err := Open(ctx, path)
+	db, err := Open(ctx, path, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +30,7 @@ func TestPersistenceAndIsolation(t *testing.T) {
 	}
 	must(db.AddOutput(ctx, -11, 42, "Can you take the lead?", "DELEGATE", "generated:telegram:7", "validator zephyr", []string{"delegated"}, false))
 	must(db.Close())
-	db, err = Open(ctx, path)
+	db, err = Open(ctx, path, 0)
 	must(err)
 	defer db.Close()
 	hits, err := db.Retrieve(ctx, -11, []string{"zephyr"}, "", 10)
@@ -79,7 +79,7 @@ func TestPersistenceAndIsolation(t *testing.T) {
 }
 func TestScheduleClaimAndUpdateDeduplication(t *testing.T) {
 	ctx := context.Background()
-	db, err := Open(ctx, ":memory:")
+	db, err := Open(ctx, ":memory:", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,5 +106,69 @@ func TestScheduleClaimAndUpdateDeduplication(t *testing.T) {
 		if seen != want || err != nil {
 			t.Fatalf("seen=%t want=%t err=%v", seen, want, err)
 		}
+	}
+}
+
+func TestRetentionPrunesLowImportanceOnly(t *testing.T) {
+	ctx := context.Background()
+	db, err := Open(ctx, ":memory:", 6)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for i := range 10 {
+		if err := db.AddInput(ctx, -1, 1, fmt.Sprintf("chatter %d", i), "general", "test", "en"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Importance 4 fact row must survive pruning.
+	if err := db.AddInput(ctx, -1, 1, "Ana fixed the outage", "achievement", "test", "en"); err != nil {
+		t.Fatal(err)
+	}
+	var total, low int
+	if err := db.db.QueryRowContext(ctx, "SELECT count(*), count(*) FILTER (WHERE importance=1) FROM memories WHERE chat=-1").Scan(&total, &low); err != nil {
+		t.Fatal(err)
+	}
+	if low > 6 {
+		t.Fatalf("low-importance rows = %d, want at most 6 (total %d)", low, total)
+	}
+	hits, err := db.Retrieve(ctx, -1, []string{"outage"}, "", 5)
+	if err != nil || len(hits) == 0 {
+		t.Fatalf("important fact pruned: hits=%+v err=%v", hits, err)
+	}
+}
+
+func TestLanguageLock(t *testing.T) {
+	ctx := context.Background()
+	db, err := Open(ctx, ":memory:", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := db.SetChat(ctx, Chat{ID: 7, Language: "en", LanguageLocked: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.AddInput(ctx, 7, 1, "Hoi, wat is er aan de hand?", "general", "test", "nl"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := db.Chat(ctx, 7)
+	if err != nil || got.Language != "en" || !got.LanguageLocked {
+		t.Fatalf("language lock lost: %+v err=%v", got, err)
+	}
+}
+
+func TestPromisesCarryAge(t *testing.T) {
+	ctx := context.Background()
+	db, err := Open(ctx, ":memory:", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := db.AddOutput(ctx, -3, 1, "I'll follow up on that.", "PROMISE_FOLLOW_UP", "generated:test", "the report", []string{"promised"}, false); err != nil {
+		t.Fatal(err)
+	}
+	promises, err := db.Promises(ctx, -3)
+	if err != nil || len(promises) != 1 || !strings.Contains(promises[0].Body, "follow up") || promises[0].At.IsZero() {
+		t.Fatalf("promises = %+v, err=%v", promises, err)
 	}
 }

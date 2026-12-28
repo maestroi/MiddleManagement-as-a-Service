@@ -69,6 +69,8 @@ Stop any existing poller using the same token before starting the stack. For a d
 | `/standup`, `/report`, `/review` | Ask today's priorities, summarize chat achievements, or review the requesting employee |
 | `/kpi`, `/promises` | Show counted behaviors, fictional estimates, and open commitments |
 | `/memory`, `/forgetme` | Show or delete the requesting user's stored personal notes in the current chat |
+| `/lang en` or `/lang nl` | Lock this chat's reply language (overrides detection until `/reset`) |
+| `/1on1`, `/praise`, `/retro` | A check-in, a credit-stealing praise, or a retrospective based on this chat's notes |
 | `/pause`, `/resume` | Pause or resume managed replies and scheduled messages in this chat |
 | `/reset` | Clear this chat's memories, KPIs and settings. The same admin must enter the confirmation code within two minutes |
 | `/config`, `/debug` | Show effective non-secret settings and chat state |
@@ -91,7 +93,7 @@ Use [config.example.yml](config.example.yml) as the reference. Every YAML field 
 
 Telegram long polling reserves update IDs before queuing work. The bot processes each reserved update at most once, so a sudden exit or a full queue can drop a reply. Scheduled slots are reproducible after a restart during their delivery windows and are claimed in SQLite before sending. A failed or interrupted claimed send is skipped to avoid duplicating a proactive post.
 
-SQLite stores addressed conversations, attributed facts and detected behaviors in chat-scoped records. Recall combines FTS5, importance and recency, with an extractive summary of older facts. Group participants share the group's conversation scope. Personal notes are filtered by author. `/forgetme` removes the user's records and clears generated chat notes and commitments that could have repeated them. It does not erase existing Telegram messages or database backups.
+SQLite stores addressed conversations, attributed facts and detected behaviors in chat-scoped records. Recall combines FTS5, importance and recency, with an extractive summary of older facts. Group participants share the group's conversation scope. Personal notes are filtered by author. `/forgetme` removes the user's records and clears generated chat notes and commitments that could have repeated them. It does not erase existing Telegram messages or database backups. Low-importance dialogue rows are pruned once a chat exceeds `storage.max_memories` (default 1000; important facts and summaries are kept), and fulfilled promises older than 90 days are dropped. `/promises` shows how long each open commitment has been outstanding.
 
 In groups, direct delegation goes to the sender of the message the bot replies to. Scheduled posts can ask the group for a volunteer. Neither relies on names from chat history as a group roster.
 
@@ -105,4 +107,11 @@ make check
 go test -race ./...
 ```
 
-Tests use temporary SQLite databases, mock inference, and local HTTP servers. Live Telegram delivery requires your BotFather token. Character quality depends on the configured model and can be evaluated interactively with the same prompts used in Telegram.
+Tests use temporary SQLite databases, mock inference, and local HTTP servers. Live Telegram delivery requires your BotFather token.
+
+Character quality is checked against `eval/scenarios.tsv` (language, length, and forbidden content such as CARM definitions), each scenario in an isolated in-memory chat:
+
+```sh
+go run ./cmd/eval --mock   # credential-free smoke test
+go run ./cmd/eval          # against the configured inference server
+```

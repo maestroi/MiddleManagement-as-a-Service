@@ -340,7 +340,13 @@ func (b *Bot) worker(ctx context.Context, chat int64, queue chan work) {
 			rand.IntN(100) < b.cfg.Telegram.WaitNoticePercent {
 			stopNotice = b.startWaitNotice(ctx, in.Chat, w.messageID, 4*time.Second)
 		}
+		// Ambient replies stay silent; typing only signals a direct reply.
+		stopTyping := func() {}
+		if !w.ambient {
+			stopTyping = b.startTyping(ctx, in.Chat)
+		}
 		reply, err := b.manager.Handle(ctx, in)
+		stopTyping()
 		if stopNotice != nil && stopNotice() {
 			lastWaitNotice = time.Now()
 		}
@@ -377,6 +383,34 @@ func (b *Bot) startWaitNotice(ctx context.Context, chat, replyTo int64, delay ti
 		// If it has begun sending, let it finish before sending the real reply.
 		return <-done
 	}
+}
+
+// startTyping shows a typing indicator now and every four seconds until the
+// returned stop function is called. Failures are ignored: it is cosmetic.
+func (b *Bot) startTyping(ctx context.Context, chat int64) func() {
+	send := func() {
+		sendCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+		defer cancel()
+		_ = b.call(sendCtx, "sendChatAction", map[string]any{"chat_id": chat, "action": "typing"}, nil)
+	}
+	send()
+	done := make(chan struct{})
+	var once sync.Once
+	go func() {
+		ticker := time.NewTicker(4 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				send()
+			}
+		}
+	}()
+	return func() { once.Do(func() { close(done) }) }
 }
 
 func (b *Bot) runJob(ctx context.Context, job scheduler.Job) {
