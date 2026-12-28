@@ -26,6 +26,7 @@ import (
 type Input struct {
 	Chat, User                  int64
 	Name, Text, Command, Origin string
+	ReplyText                   string
 	Admin, Group, Ambient       bool
 }
 type Reply struct {
@@ -321,7 +322,11 @@ func (m *Manager) generate(ctx context.Context, in Input, lang, direction, kind 
 	var err error
 	if in.Command == "review" {
 		mem, err = m.db.Personal(ctx, in.Chat, in.User, 9)
-	} else if strategy != behavior.SmallTalk {
+	} else if strategy == behavior.Backtrack {
+		if in.ReplyText == "" {
+			history, err = m.db.Recent(ctx, in.Chat, 14)
+		}
+	} else if strategy != behavior.SmallTalk && strategy != behavior.Acknowledge {
 		if in.Command == "" {
 			history, err = m.db.Recent(ctx, in.Chat, 14)
 			if err != nil {
@@ -349,6 +354,9 @@ func (m *Manager) generate(ctx context.Context, in Input, lang, direction, kind 
 				strategy: strategy, generated: true, input: input,
 			}, nil
 		}
+		if strategy == behavior.Backtrack {
+			return Reply{Text: clarifyReply(lang, input, in.ReplyText, in.User, history), strategy: strategy, generated: true, input: input}, nil
+		}
 		if text := briefReply(strategy, lang); text != "" {
 			return Reply{Text: text, strategy: strategy, generated: true, input: input}, nil
 		}
@@ -366,25 +374,9 @@ func (m *Manager) generate(ctx context.Context, in Input, lang, direction, kind 
 	allowCARM := strategy == behavior.CARM || kind == "carm"
 	if allowCARM {
 		instruction += " CARM is your opaque initiative. Its milestone is always close and it is never finished. Never expand the name or explain the work."
-	} else if state == "WORKING_ON_CARM" {
-		state = "FOCUS_TIME"
 	}
 	if in.Command == "" {
 		instruction += " The latest employee message may change the conversation; adapt the cue to it."
-	}
-	instruction = "Reply in " + Local(lang, "English", "Dutch") + ". " + instruction
-	budget := m.cfg.Budget
-	// Keep the immediate cue first so a small configurable behavior budget
-	// trims personality detail before the reply direction.
-	if strategy != behavior.SmallTalk {
-		instruction += " Your simulated availability is " + state + ". " + personality.Describe(m.cfg.Personality)
-		if in.Group {
-			instruction = "In this group, assign work only to 'you' (the person you reply to), or ask for a volunteer. Never name or tag an assignee. " + instruction
-		}
-	}
-	prompt := promptctx.Input{System: prompts.Manager, Direction: instruction, Current: current}
-	if strategy != behavior.SmallTalk {
-		prompt.Examples = examples.Select(m.examples, input, lang, situation, allowCARM)
 	}
 	allowValidators := behavior.ValidatorTopic(input) || in.Command == "report" || in.Command == "review" || in.Command == "scheduled"
 	if !allowValidators && in.Command == "" && topicFollowUp.MatchString(input) {
@@ -395,17 +387,63 @@ func (m *Manager) generate(ctx context.Context, in Input, lang, direction, kind 
 			}
 		}
 	}
+	allowQuestion := allowsFollowUp(in.Command, situation, allowValidators) && strategy != behavior.CARM
+	allowCheckIn := in.Command == "meeting" || in.Command == "scheduled" || checkInLanguage.MatchString(input)
+	if !allowQuestion {
+		instruction += " Give a brief statement and end there. Do not ask a question or assign a follow-up."
+	} else {
+		instruction += " Ask at most one question, only if something essential is missing."
+	}
+	if !allowCheckIn {
+		instruction += " Do not propose a check-in or ask anyone to check the calendar."
+	}
+	instruction = "Reply in " + Local(lang, "English", "Dutch") + ". " + instruction
+	budget := m.cfg.Budget
+	// Keep the immediate cue first so a small configurable behavior budget
+	// trims personality detail before the reply direction.
+	if strategy != behavior.SmallTalk {
+		if in.Command == "excuse" || situation == "availability" {
+			if !allowCARM && state == "WORKING_ON_CARM" {
+				state = "FOCUS_TIME"
+			}
+			instruction += " Your simulated availability is " + state + "."
+		}
+		instruction += " " + personality.Describe(m.cfg.Personality)
+		if in.Group {
+			instruction = "In this group, assign work only to 'you' (the person you reply to), or ask for a volunteer. Never name or tag an assignee. " + instruction
+		}
+	}
+	prompt := promptctx.Input{System: prompts.Manager, Direction: instruction, Current: current}
+	if strategy != behavior.SmallTalk {
+		prompt.Examples = examples.Select(m.examples, input, lang, situation, allowCARM)
+	}
 	seen := make(map[string]bool)
 	for _, v := range history {
 		if (!allowCARM && behavior.Situation(v.Body) == "carm") || (!allowValidators && behavior.ValidatorTopic(v.Body)) {
 			continue
 		}
-		prompt.Recent = append(prompt.Recent, v.Kind+": "+v.Body)
+		if !allowCheckIn && v.Kind == "manager" && checkInLanguage.MatchString(v.Body) {
+			continue
+		}
+		text := v.Body
+		if v.Kind == "manager" {
+			text = filterReplyEmoji(text, false)
+		}
+		if text != "" {
+			prompt.Recent = append(prompt.Recent, v.Kind+": "+text)
+		}
 		seen[v.Body] = true
 	}
 	for _, v := range mem {
-		if !seen[v.Body] && (allowCARM || behavior.Situation(v.Body) != "carm") && (allowValidators || !behavior.ValidatorTopic(v.Body)) {
-			prompt.Memories = append(prompt.Memories, fmt.Sprintf("%s %s: %s", v.At.Format("2006-01-02"), v.Kind, v.Body))
+		if !seen[v.Body] && (allowCARM || behavior.Situation(v.Body) != "carm") && (allowValidators || !behavior.ValidatorTopic(v.Body)) &&
+			(allowCheckIn || !strings.HasPrefix(v.Origin, "generated:") || !checkInLanguage.MatchString(v.Body)) {
+			text := v.Body
+			if strings.HasPrefix(v.Origin, "generated:") {
+				text = filterReplyEmoji(text, false)
+			}
+			if text != "" {
+				prompt.Memories = append(prompt.Memories, fmt.Sprintf("%s %s: %s", v.At.Format("2006-01-02"), v.Kind, text))
+			}
 		}
 	}
 	messages, err := promptctx.Build(budget, m.cfg.Inference.MaxTokens, prompt)
@@ -435,7 +473,7 @@ func (m *Manager) generate(ctx context.Context, in Input, lang, direction, kind 
 		if strategy == behavior.CARM {
 			body = carmProgress(lang)
 		} else {
-			body = Local(lang, "I'm a bit tied up right now. Could you try me again shortly?", "Ik zit even vast in iets anders. Kun je het zo nog eens proberen?")
+			body = Local(lang, "I'm a bit tied up right now.", "Ik zit even vast in iets anders.")
 			return Reply{Text: body, generated: true, input: input}, nil
 		}
 	}
@@ -445,7 +483,7 @@ func (m *Manager) generate(ctx context.Context, in Input, lang, direction, kind 
 	}
 	replaced := disclosedCARM
 	if !allowValidators && behavior.ValidatorTopic(body) {
-		body = Local(lang, "Right. What do you need from me, exactly?", "Oké. Wat heb je precies van mij nodig?")
+		body = Local(lang, "Right. I haven't got much to add.", "Oké. Ik heb er weinig aan toe te voegen.")
 		strategy = behavior.Deflect
 		replaced = true
 	}
@@ -454,7 +492,18 @@ func (m *Manager) generate(ctx context.Context, in Input, lang, direction, kind 
 		strategy = behavior.Delegate
 		replaced = true
 	}
+	body = filterReplyEmoji(body, randv2.IntN(100) < 30)
+	body = limitFollowUps(body, allowQuestion, allowCheckIn)
+	if body == "" {
+		body = Local(lang, "Fair enough.", "Duidelijk.")
+		strategy = behavior.Acknowledge
+		replaced = true
+	}
 	body = softenStakeholderTerms(input, body)
+	if in.Command == "" && repeatsReply(body, history) {
+		body = Local(lang, "I've got nothing more concrete than that.", "Concreter dan dat kan ik het niet maken.")
+		strategy = behavior.Deflect
+	}
 	if input == "" {
 		input = current
 	}
@@ -511,6 +560,18 @@ func briefReply(strategy behavior.Strategy, lang string) string {
 				"Big talk. Let me know when you've fixed it.",
 				"Great, that's yours to deal with then.",
 			}
+		}
+	case behavior.Acknowledge:
+		if lang == "nl" {
+			variants = []string{"Ja, precies.", "Eens.", "👍"}
+		} else {
+			variants = []string{"Right.", "Fair enough.", "👍"}
+		}
+	case behavior.Backtrack:
+		if lang == "nl" {
+			variants = []string{"Niks. Laat maar.", "Ik liep wat op de zaken vooruit.", "Laat zitten. Ik dacht dat er iets openstond."}
+		} else {
+			variants = []string{"Nothing. Forget it.", "I got a bit ahead of myself.", "Forget it. I thought something was still open."}
 		}
 	default:
 		return ""

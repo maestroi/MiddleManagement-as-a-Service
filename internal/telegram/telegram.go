@@ -212,7 +212,11 @@ func (b *Bot) route(u Update) (work, bool) {
 	if name == "" {
 		name = "Engineer"
 	}
-	return work{messageID: m.ID, ambient: ambient, input: app.Input{Chat: m.Chat.ID, User: m.From.ID, Name: name, Text: text, Command: cmd, Admin: slices.Contains(cfg.AdminIDs, m.From.ID), Group: group, Ambient: ambient, Origin: "telegram:" + strconv.FormatInt(u.ID, 10)}}, true
+	var replyText string
+	if replyToBot {
+		replyText = m.Reply.Text
+	}
+	return work{messageID: m.ID, ambient: ambient, input: app.Input{Chat: m.Chat.ID, User: m.From.ID, Name: name, Text: text, Command: cmd, ReplyText: replyText, Admin: slices.Contains(cfg.AdminIDs, m.From.ID), Group: group, Ambient: ambient, Origin: "telegram:" + strconv.FormatInt(u.ID, 10)}}, true
 }
 
 func (b *Bot) enqueue(ctx context.Context, w work) {
@@ -305,7 +309,7 @@ func (b *Bot) worker(ctx context.Context, chat int64, queue chan work) {
 					timerFired = true
 					break batch
 				case next := <-queue:
-					if next.job != nil || next.input.Command != "" || next.input.User != in.User || next.ambient != w.ambient || len(in.Text)+len(next.input.Text) > 3000 {
+					if next.job != nil || next.input.Command != "" || next.input.User != in.User || next.ambient != w.ambient || next.input.ReplyText != in.ReplyText || len(in.Text)+len(next.input.Text) > 3000 {
 						pending = &next
 						break batch
 					}

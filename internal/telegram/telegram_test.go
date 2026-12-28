@@ -100,9 +100,9 @@ func TestGroupRoutingAndAuthorization(t *testing.T) {
 		t.Fatal("admin allowlist not applied")
 	}
 	m.Text = "A follow-up"
-	m.Reply = &Message{From: &User{ID: 99}}
-	if _, ok := b.route(u); !ok {
-		t.Fatal("missed direct reply")
+	m.Reply = &Message{From: &User{ID: 99}, Text: "Ik zit in overleg."}
+	if w, ok := b.route(u); !ok || w.input.ReplyText != m.Reply.Text {
+		t.Fatal("missed direct reply or its context")
 	}
 	m.Chat.ID = -6
 	if _, ok := b.route(u); ok {

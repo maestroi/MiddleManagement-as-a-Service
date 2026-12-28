@@ -33,6 +33,8 @@ const (
 	Blunt         Strategy = "BLUNT_REPLY"
 	PushBack      Strategy = "PUSH_BACK"
 	SmallTalk     Strategy = "SMALL_TALK"
+	Acknowledge   Strategy = "ACKNOWLEDGE"
+	Backtrack     Strategy = "BACKTRACK"
 )
 
 var Directions = map[Strategy]string{
@@ -69,16 +71,22 @@ var rules = []rule{
 	{"decision", regexp.MustCompile(`decis|besluit|besliss|approv|goedkeur|recommendation|aanbeveling|option|opties|go.?ahead`)},
 	{"people", regexp.MustCompile(`salary|salaris|raise|pay rise|promotion|promotie|verlof|burnout|burn.out|weekend|workload|werkdruk`)},
 	{"technical", regexp.MustCompile(`how (does|do|can)|hoe |waarom|explain|leg uit|network|netwerk|kubernetes|validator|terraform|prometheus|grafana|rpc|helm|cluster`)},
-	{"casual", regexp.MustCompile(`\b(pizza|lunch|borrel|koffie|coffee|beer|bier|drinks|goedemorgen|goeiemorgen|good morning|eet smakelijk)\b`)},
+	{"casual", regexp.MustCompile(`\b(pizza|croissants?|lunch|borrel|koffie|coffee|beer|bier|drinks|goedemorgen|goeiemorgen|good morning|eet smakelijk)\b`)},
 	{"availability", regexp.MustCompile(`what have you|waar ben je|beschikbaar|available|meeting|vergader|call\b|busy|bezig`)},
+	{"work", regexp.MustCompile(`\b(ticket|runbook|release|uitrol|rollout|deployment|documentatie|documentation|deadline|planning)\b`)},
 }
 
+var shortAgreement = regexp.MustCompile(`(?i)^\s*(?:@[\pL\pN_]+[\s,:]+)?(?:ik ook|same here|me too|same|eens|mee eens|exact|precies)[.!\s]*$`)
+var confusedReply = regexp.MustCompile(`(?i)^\s*(?:@[\pL\pN_]+[\s,:]+)?(?:wat (?:afhandelen|oppakken)|welke check[ -]?in|ja,? wat gabber|waar heb je het over|waar gaat dit over|met wat dan|waarmee dan|what (?:are we handling|needs handling|are you talking about|are you on about)|what check[ -]?in|(?:busy )?with what(?: then)?)[?!.\s]*$`)
+var stopCheckIns = regexp.MustCompile(`(?i)\b(?:klaar met|stop met|hou op met|geen|enough with|stop (?:with|the)|no more)\b.{0,35}\bcheck[\s\p{Pd}]?ins?\b`)
 var recommendationSupplied = regexp.MustCompile(`(?i)already (included|recommended)|was (?:also )?included|already has my recommendation|advies.{0,20}(staat|stond|gegeven|gestuurd)|dat stond er(?: ook)? bij`)
 var optionsSupplied = regexp.MustCompile(`(?i)(?:sent|shared).{0,24}options.{0,20}(?:already|yesterday)|already sent.{0,24}options|opties.{0,24}(gestuurd|gisteren)`)
 var directInsult = regexp.MustCompile(`(?i)^\s*(?:@[\pL\pN_]+[\s,:]+)?(?:fuck off|shut up|rot op|hou (?:je|jouw) bek)\b|\b(?:kutbot|stomme bot|useless bot|idiot bot|you(?:'re| are) (?:(?:such an?|an?|so|completely|fucking) ){0,2}(?:idiot|moron|useless)|(?:je|jij) bent (?:(?:echt|zo|een|volkomen|fucking) ){0,2}(?:nutteloos|waardeloos|idioot)|(?:doe je werk|do your (?:damn )?job))\b`)
 var validatorWords = regexp.MustCompile(`(?i)\b(?:validator[\pL\pN]*|attestations?|attestaties|slashing)\b`)
 
 func ValidatorTopic(text string) bool { return validatorWords.MatchString(text) }
+
+func StopCheckIns(text string) bool { return stopCheckIns.MatchString(text) }
 
 func ShouldPushBack(text string) bool {
 	situation := Situation(text)
@@ -90,6 +98,12 @@ func AcceptRecommendation(text string, recent []Strategy) bool {
 }
 
 func Situation(text string) string {
+	if shortAgreement.MatchString(text) {
+		return "agreement"
+	}
+	if confusedReply.MatchString(text) || StopCheckIns(text) {
+		return "confusion"
+	}
 	for _, r := range rules {
 		if r.pattern.MatchString(strings.ToLower(text)) {
 			return r.name
@@ -110,6 +124,12 @@ func Select(p config.Personality, carm int, text, availability string, recent []
 	}
 	if situation == "casual" {
 		return SmallTalk
+	}
+	if situation == "agreement" {
+		return Acknowledge
+	}
+	if situation == "confusion" {
+		return Backtrack
 	}
 	if AcceptRecommendation(text, recent) {
 		return Approve
@@ -133,8 +153,10 @@ func Select(p config.Personality, carm int, text, availability string, recent []
 		options = []choice{{Pretend, 125 - p.TechnicalCompetence + p.Confidence/3}, {Delegate, p.Delegation}, {Documentation, p.Micromanagement}, {Approve, p.TechnicalCompetence}, {Busy, p.FakeBusyness / 4}}
 	case "availability":
 		options = []choice{{Busy, p.FakeBusyness + 40}, {Meeting, p.MeetingAddiction}, {Change, p.Laziness / 2}, {Promise, 20}}
-	default:
+	case "work":
 		options = []choice{{Encourage, 40 + p.Empathy}, {Update, p.Micromanagement}, {Reminder, p.Micromanagement / 2}, {Busy, p.FakeBusyness / 4}, {Change, 20}, {Deflect, 35}}
+	default:
+		options = []choice{{Encourage, 75 + p.Empathy}, {Busy, p.FakeBusyness / 4}, {Deflect, 30}}
 	}
 	if strings.Contains(text, "?") && situation != "incident" && situation != "people" {
 		options = append(options, choice{Ignore, p.Laziness / 4})
